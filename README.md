@@ -10,6 +10,15 @@ macOS has no volume setting above 100%. VolumeBoost captures all of the Mac's so
 - macOS 14.2 or newer
 - Swift tools (Xcode or the Command Line Tools) to build it
 
+## Install
+On a Mac with Swift installed (Xcode or the Command Line Tools):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/vardhan23v/volumeboost/main/install.sh | bash
+```
+
+That downloads the source, builds `VolumeBoost.app`, and puts it in `/Applications`.
+
 ## Build and run
 ```bash
 ./build.sh
@@ -20,6 +29,7 @@ The first time it runs, macOS asks for permission to record system audio. Click 
 
 ## Using it
 - The window has a slider (100–400%) and an on/off switch for the boost.
+- The menu-bar menu has a Sound slider (0–100%) for the Mac's normal output volume, and the boost slider under it.
 - If you close the window, the app keeps running and a speaker icon stays in the menu bar. Click the Dock icon or the menu-bar icon to bring the window back.
 - Quit with ⌘Q, or choose "Quit VolumeBoost" from the menu-bar icon. Your sound goes back to normal.
 - On small laptop speakers, about 200–250% usually sounds best. Higher settings can rattle.

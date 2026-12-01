@@ -17,6 +17,28 @@ final class Booster {
     var onError: ((String) -> Void)?
 
     // MARK: helpers
+    /// System output volume, 0–100. Same control as the keyboard volume keys.
+    static func outputVolumePercent() -> Double {
+        var vol: Float32 = 0
+        var size = UInt32(MemoryLayout<Float32>.size)
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+                                              mScope: kAudioDevicePropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
+        let dev = defaultOutputDevice()
+        guard dev != kAudioObjectUnknown,
+              AudioObjectGetPropertyData(dev, &addr, 0, nil, &size, &vol) == noErr else { return 0 }
+        return Double(vol) * 100
+    }
+
+    static func setOutputVolumePercent(_ percent: Double) {
+        var vol = Float32(min(max(percent, 0), 100) / 100)
+        let size = UInt32(MemoryLayout<Float32>.size)
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioHardwareServiceDeviceProperty_VirtualMainVolume,
+                                              mScope: kAudioDevicePropertyScopeOutput, mElement: kAudioObjectPropertyElementMain)
+        let dev = defaultOutputDevice()
+        guard dev != kAudioObjectUnknown else { return }
+        AudioObjectSetPropertyData(dev, &addr, 0, nil, size, &vol)
+    }
+
     private static func defaultOutputDevice() -> AudioObjectID {
         var id = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)

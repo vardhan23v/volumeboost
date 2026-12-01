@@ -6,12 +6,14 @@
 
 import AppKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let booster = Booster()
     var item: NSStatusItem!
     var window: NSWindow!
 
     // Menu-bar controls
+    let soundSlider = NSSlider(value: 50, minValue: 0, maxValue: 100, target: nil, action: nil)
+    let soundLabel = NSTextField(labelWithString: "")
     let menuSlider = NSSlider(value: 200, minValue: 100, maxValue: 400, target: nil, action: nil)
     let menuLabel = NSTextField(labelWithString: "")
     let toggleItem = NSMenuItem(title: "Boost On", action: #selector(toggleBoost), keyEquivalent: "")
@@ -33,6 +35,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setGain(saved >= 100 ? saved : 200)
         booster.start()
         refresh()
+        refreshSound()
         showWindow()
     }
 
@@ -61,13 +64,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func buildStatusItem() {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        let view = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 54))
+        let view = NSView(frame: NSRect(x: 0, y: 0, width: 240, height: 100))
+        soundLabel.frame = NSRect(x: 16, y: 76, width: 210, height: 18)
+        soundSlider.frame = NSRect(x: 14, y: 54, width: 212, height: 22)
+        soundSlider.target = self; soundSlider.action = #selector(soundSliderMoved(_:)); soundSlider.isContinuous = true
         menuLabel.frame = NSRect(x: 16, y: 30, width: 210, height: 18)
         menuSlider.frame = NSRect(x: 14, y: 6, width: 212, height: 22)
         menuSlider.target = self; menuSlider.action = #selector(sliderMoved(_:)); menuSlider.isContinuous = true
+        view.addSubview(soundLabel); view.addSubview(soundSlider)
         view.addSubview(menuLabel); view.addSubview(menuSlider)
         let sliderItem = NSMenuItem(); sliderItem.view = view
         let menu = NSMenu()
+        menu.delegate = self
         menu.addItem(sliderItem)
         menu.addItem(.separator())
         toggleItem.target = self; menu.addItem(toggleItem)
@@ -121,6 +129,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: actions
+    func refreshSound() {
+        let pct = Booster.outputVolumePercent().rounded()
+        soundSlider.doubleValue = pct
+        soundLabel.stringValue = "Sound: \(Int(pct))%"
+    }
+    @objc func soundSliderMoved(_ s: NSSlider) {
+        let pct = s.doubleValue.rounded()
+        Booster.setOutputVolumePercent(pct)
+        soundLabel.stringValue = "Sound: \(Int(pct))%"
+    }
+    func menuWillOpen(_ menu: NSMenu) { refreshSound() }
+
     func setGain(_ raw: Double) {
         let pct = (raw / 10).rounded() * 10
         booster.gain = Float(pct / 100)
