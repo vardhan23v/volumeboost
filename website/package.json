@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint app lib",
+    "lint": "eslint app lib components",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

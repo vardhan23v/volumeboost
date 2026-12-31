@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { getLatestRelease, REPO, RELEASES_URL, LATEST_URL } from "@/lib/release";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const installCmd = "curl -fsSL https://raw.githubusercontent.com/vardhan23v/volumeboost/main/install.sh | bash";
 
@@ -29,32 +30,35 @@ export default async function Home() {
 
   return (
     <>
-      <a href="#download" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
+      <a href="#download" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white dark:bg-white dark:text-black">
         Skip to download
       </a>
 
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-line/70 bg-white/80 backdrop-blur-xl">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-line/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-black/70">
         <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5" aria-label="Main">
           <a href="#top" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
             <Image src="/app-window.png" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-[6px] object-cover object-top" aria-hidden />
             VolumeBoost
           </a>
           <ul className="hidden items-center gap-8 text-sm text-sub md:flex">
-            <li><a className="hover:text-ink" href="#features">Features</a></li>
-            <li><a className="hover:text-ink" href="#how">How it works</a></li>
-            <li><a className="hover:text-ink" href="#download">Download</a></li>
-            <li><a className="hover:text-ink" href="#faq">FAQ</a></li>
-            <li><a className="hover:text-ink" href={REPO} target="_blank" rel="noreferrer">GitHub</a></li>
+            <li><a className="hover:text-ink dark:hover:text-white" href="#features">Features</a></li>
+            <li><a className="hover:text-ink dark:hover:text-white" href="#how">How it works</a></li>
+            <li><a className="hover:text-ink dark:hover:text-white" href="#download">Download</a></li>
+            <li><a className="hover:text-ink dark:hover:text-white" href="#faq">FAQ</a></li>
+            <li><a className="hover:text-ink dark:hover:text-white" href={REPO} target="_blank" rel="noreferrer">GitHub</a></li>
           </ul>
-          <a href="#download" className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white transition hover:bg-black">
-            Download
-          </a>
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <a href="#download" className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white transition hover:bg-black dark:bg-white dark:text-black dark:hover:bg-neutral-200">
+              Download
+            </a>
+          </div>
         </nav>
       </header>
 
       <main id="top">
         {/* Hero */}
-        <section className="bg-faint px-5 pb-20 pt-36 text-center md:pt-44">
+        <section className="bg-faint px-5 pb-20 pt-36 text-center dark:bg-[#161617] md:pt-44">
           <h1 className="mx-auto max-w-3xl text-5xl font-semibold leading-[1.05] tracking-tight md:text-7xl">
             Your Mac. Louder.
           </h1>
@@ -65,7 +69,7 @@ export default async function Home() {
             <a href={downloadHref} className="rounded-full bg-accent px-6 py-3 text-[15px] font-medium text-white transition hover:brightness-110">
               Download for macOS
             </a>
-            <a href={REPO} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium text-ink ring-1 ring-line transition hover:ring-ink/40">
+            <a href={REPO} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium text-ink ring-1 ring-line transition hover:ring-ink/40 dark:bg-white/5 dark:text-white dark:ring-white/20 dark:hover:ring-white/50">
               Explore on GitHub
             </a>
           </div>
@@ -78,7 +82,7 @@ export default async function Home() {
               width={770}
               height={565}
               priority
-              className="w-full rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.18)] ring-1 ring-black/10"
+              className="w-full rounded-2xl shadow-[0_24px_60px_rgba(0,0,0,0.18)] ring-1 ring-black/10 dark:shadow-[0_24px_60px_rgba(0,0,0,0.6)] dark:ring-white/15"
             />
             <figcaption className="mt-4 text-sm text-sub">The actual VolumeBoost window, captured from the running app.</figcaption>
           </figure>
@@ -90,7 +94,7 @@ export default async function Home() {
           <p className="mt-4 max-w-2xl text-lg text-sub">Everything here is the real implementation — a native Swift and Core Audio utility, nothing bolted on.</p>
           <ul className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-3">
             {features.map((f) => (
-              <li key={f.title} className="border-t border-line pt-5">
+              <li key={f.title} className="border-t border-line pt-5 dark:border-white/10">
                 <h3 className="text-lg font-semibold">{f.title}</h3>
                 <p className="mt-2 leading-relaxed text-sub">{f.body}</p>
               </li>
@@ -99,7 +103,7 @@ export default async function Home() {
         </section>
 
         {/* How it works */}
-        <section id="how" className="scroll-mt-20 bg-faint px-5 py-24">
+        <section id="how" className="scroll-mt-20 bg-faint px-5 py-24 dark:bg-[#161617]">
           <div className="mx-auto max-w-6xl">
             <h2 className="text-4xl font-semibold tracking-tight md:text-5xl">How it works</h2>
             <ol className="mt-12 grid gap-10 md:grid-cols-5">
@@ -117,8 +121,8 @@ export default async function Home() {
                 </li>
               ))}
             </ol>
-            <p className="mt-10 max-w-3xl rounded-xl bg-white p-5 text-[15px] leading-relaxed text-sub ring-1 ring-line">
-              <strong className="text-ink">About signing:</strong> VolumeBoost releases are currently ad-hoc signed and not yet
+            <p className="mt-10 max-w-3xl rounded-xl bg-white p-5 text-[15px] leading-relaxed text-sub ring-1 ring-line dark:bg-black dark:ring-white/15">
+              <strong className="text-ink dark:text-white">About signing:</strong> VolumeBoost releases are currently ad-hoc signed and not yet
               notarized by Apple, so Gatekeeper may warn on first launch. Open System Settings › Privacy &amp; Security and
               choose <em>Open Anyway</em> if prompted — VolumeBoost never asks you to disable macOS security protections.
             </p>
@@ -137,13 +141,13 @@ export default async function Home() {
                 <a href={release.asset.url} className="rounded-full bg-accent px-6 py-3 text-[15px] font-medium text-white hover:brightness-110">
                   Download {release.asset.name}
                 </a>
-                <a href={release.url} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40">
+                <a href={release.url} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40 dark:bg-white/5 dark:ring-white/20 dark:hover:ring-white/50 dark:bg-white/5 dark:ring-white/20 dark:hover:ring-white/50">
                   Release notes
                 </a>
               </div>
               {release.sha256Asset && (
                 <p className="mt-4 text-sm text-sub">
-                  Verify with <code className="rounded bg-faint px-1.5 py-0.5 font-mono text-[13px]">shasum -a 256 -c {release.sha256Asset.name}</code>{" "}
+                  Verify with <code className="rounded bg-faint px-1.5 py-0.5 font-mono text-[13px] dark:bg-white/10">shasum -a 256 -c {release.sha256Asset.name}</code>{" "}
                   · <a className="underline" href={release.sha256Asset.url}>{release.sha256Asset.name}</a>
                 </p>
               )}
@@ -153,7 +157,7 @@ export default async function Home() {
               <p className="mx-auto mt-4 max-w-xl text-lg text-sub">
                 The first stable release has not been published yet. In the meantime, build VolumeBoost from source on your Mac:
               </p>
-              <pre className="mx-auto mt-8 max-w-xl overflow-x-auto rounded-xl bg-ink px-5 py-4 text-left font-mono text-sm text-white">{installCmd}</pre>
+              <pre className="mx-auto mt-8 max-w-xl overflow-x-auto rounded-xl bg-ink px-5 py-4 text-left font-mono text-sm text-white dark:ring-1 dark:ring-white/20">{installCmd}</pre>
               <p className="mt-5 text-sm text-sub">
                 Releases will appear at{" "}
                 <a className="text-accent underline" href={RELEASES_URL} target="_blank" rel="noreferrer">github.com/vardhan23v/volumeboost/releases</a>{" "}
@@ -165,10 +169,10 @@ export default async function Home() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="scroll-mt-20 bg-faint px-5 py-24">
+        <section id="faq" className="scroll-mt-20 bg-faint px-5 py-24 dark:bg-[#161617]">
           <div className="mx-auto max-w-3xl">
             <h2 className="text-4xl font-semibold tracking-tight">Frequently asked questions</h2>
-            <div className="mt-10 divide-y divide-line border-y border-line">
+            <div className="mt-10 divide-y divide-line border-y border-line dark:divide-white/10 dark:border-white/10">
               {faqs.map(([q, a]) => (
                 <details key={q} className="group py-5">
                   <summary className="flex cursor-pointer items-center justify-between text-[17px] font-medium marker:hidden">
@@ -190,30 +194,30 @@ export default async function Home() {
             send a pull request — the source is two Swift files and a build script.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <a href={REPO} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-6 py-3 text-[15px] font-medium text-white hover:bg-black">Get the source</a>
-            <a href={`${REPO}/issues`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40">Report an issue</a>
-            <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40">Contributing guide</a>
-            <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40">GPL-3.0-or-later</a>
+            <a href={REPO} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-6 py-3 text-[15px] font-medium text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-neutral-200">Get the source</a>
+            <a href={`${REPO}/issues`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40 dark:bg-white/5 dark:ring-white/20 dark:hover:ring-white/50">Report an issue</a>
+            <a href={`${REPO}/blob/main/CONTRIBUTING.md`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40 dark:bg-white/5 dark:ring-white/20 dark:hover:ring-white/50">Contributing guide</a>
+            <a href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer" className="rounded-full bg-white px-6 py-3 text-[15px] font-medium ring-1 ring-line hover:ring-ink/40 dark:bg-white/5 dark:ring-white/20 dark:hover:ring-white/50">GPL-3.0-or-later</a>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-line bg-faint px-5 py-12">
+      <footer className="border-t border-line bg-faint px-5 py-12 dark:border-white/10 dark:bg-[#161617]">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row md:items-start md:justify-between">
           <div>
             <p className="font-semibold">VolumeBoost</p>
             <p className="mt-1 max-w-xs text-sm text-sub">Your Mac. Louder. A free, open-source menu-bar volume booster for macOS 14.2 and later.</p>
           </div>
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-16 gap-y-3 text-sm md:grid-cols-3">
-            <a className="text-sub hover:text-ink" href="#features">Features</a>
-            <a className="text-sub hover:text-ink" href="#download">Download</a>
-            <a className="text-sub hover:text-ink" href={REPO} target="_blank" rel="noreferrer">GitHub</a>
-            <a className="text-sub hover:text-ink" href="#faq">FAQ</a>
-            <a className="text-sub hover:text-ink" href={`${REPO}/issues`} target="_blank" rel="noreferrer">Report an issue</a>
-            <a className="text-sub hover:text-ink" href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">License</a>
+            <a className="text-sub hover:text-ink dark:hover:text-white" href="#features">Features</a>
+            <a className="text-sub hover:text-ink dark:hover:text-white" href="#download">Download</a>
+            <a className="text-sub hover:text-ink dark:hover:text-white" href={REPO} target="_blank" rel="noreferrer">GitHub</a>
+            <a className="text-sub hover:text-ink dark:hover:text-white" href="#faq">FAQ</a>
+            <a className="text-sub hover:text-ink dark:hover:text-white" href={`${REPO}/issues`} target="_blank" rel="noreferrer">Report an issue</a>
+            <a className="text-sub hover:text-ink dark:hover:text-white" href={`${REPO}/blob/main/LICENSE`} target="_blank" rel="noreferrer">License</a>
           </nav>
         </div>
-        <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-2 border-t border-line pt-6 text-[13px] text-sub md:flex-row md:justify-between">
+        <div className="mx-auto mt-10 flex max-w-6xl flex-col gap-2 border-t border-line pt-6 text-[13px] text-sub dark:border-white/10 md:flex-row md:justify-between">
           <p>© 2026 Vallur Sree Vardhan · VolumeBoost is free software under the GNU GPL v3.0 or later.</p>
           <p>No account. No telemetry. Audio never leaves your Mac.</p>
         </div>
