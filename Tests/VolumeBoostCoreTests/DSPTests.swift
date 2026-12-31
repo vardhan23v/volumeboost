@@ -19,7 +19,7 @@ final class DSPTests: XCTestCase {
         for x: Float in [-100, -4, -1, 1, 4, 100] {
             let y = DSP.limit(x)
             XCTAssertLessThan(abs(y), 1.0, "input \(x) -> \(y)")
-            XCTAssertEqual(sign(y), sign(x))
+            XCTAssertEqual(y < 0, x < 0)
         }
     }
 
