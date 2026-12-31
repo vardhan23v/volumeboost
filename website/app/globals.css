@@ -6,5 +6,6 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 ::selection { background: #0066cc; color: #fff; }
+:focus-visible { outline: 2px solid #0066cc; outline-offset: 3px; border-radius: 4px; }
 .dark { color-scheme: dark; }
 .dark .text-sub { color: #98989d; }
