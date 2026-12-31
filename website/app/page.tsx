@@ -40,8 +40,8 @@ export default async function Home() {
       </a>
 
       <header className="fixed inset-x-0 top-0 z-40 border-b border-line/70 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-black/70">
-        <nav className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5" aria-label="Main">
-          <a href="#top" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+        <nav className="mx-auto grid h-14 max-w-6xl grid-cols-[1fr_auto_1fr] items-center px-5" aria-label="Main">
+          <a href="#top" className="flex w-fit items-center gap-2 text-[15px] font-semibold tracking-tight">
             <Image src="/app-window.png" alt="" width={22} height={22} className="h-[22px] w-[22px] rounded-[6px] object-cover object-top" aria-hidden />
             VolumeBoost
           </a>
@@ -53,7 +53,7 @@ export default async function Home() {
             <li><a className="hover:text-ink dark:hover:text-white" href="#faq">FAQ</a></li>
             <li><a className="hover:text-ink dark:hover:text-white" href={REPO} target="_blank" rel="noreferrer">GitHub</a></li>
           </ul>
-          <div className="flex items-center gap-3">
+          <div className="flex w-fit items-center justify-self-end gap-3">
             <ThemeToggle />
             <a href="#download" className="rounded-full bg-ink px-4 py-1.5 text-sm font-medium text-white transition hover:bg-black dark:bg-white dark:text-black dark:hover:bg-neutral-200">
               Download
