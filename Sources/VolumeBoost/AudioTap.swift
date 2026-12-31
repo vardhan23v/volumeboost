@@ -150,7 +150,7 @@ final class Booster {
 
     private func process(_ input: UnsafeMutableAudioBufferListPointer, _ output: UnsafeMutableAudioBufferListPointer) {
         let target = gain
-        let inTotal = input.reduce(0) { $0 + max(Int($1.mNumberChannels), 1) }
+        let inTotal = input.reduce(0) { $0 + ($1.mData == nil ? 0 : max(Int($1.mNumberChannels), 1)) }
         var outChan = 0
         for ob in output {
             guard let od = ob.mData else { continue }

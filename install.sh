@@ -20,7 +20,10 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 git clone --depth 1 https://github.com/vardhan23v/volumeboost.git "$TMP/volumeboost"
 (cd "$TMP/volumeboost" && ./build.sh)
-rm -rf /Applications/VolumeBoost.app
-ditto "$TMP/volumeboost/VolumeBoost.app" /Applications/VolumeBoost.app
-open /Applications/VolumeBoost.app
-echo "Installed /Applications/VolumeBoost.app"
+DEST=/Applications
+[[ -w /Applications ]] || DEST="$HOME/Applications"
+mkdir -p "$DEST"
+rm -rf "$DEST/VolumeBoost.app"
+ditto "$TMP/volumeboost/VolumeBoost.app" "$DEST/VolumeBoost.app"
+open "$DEST/VolumeBoost.app"
+echo "Installed $DEST/VolumeBoost.app"

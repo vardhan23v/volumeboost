@@ -1,10 +1,12 @@
 name: Release
 
-# Tag a version to publish:  git tag v1.1.0 && git push origin v1.1.0
-# Builds a universal (Apple silicon + Intel) app, zips it, adds a SHA-256
-# checksum file, and attaches both to a GitHub Release.
-# The app is ad-hoc signed only (build.sh: codesign --sign -). It is NOT
-# Developer-ID signed or notarized; see RELEASING in README.md.
+# Tag a version to publish:  git tag v1.0.0 && git push origin v1.0.0
+# Builds a universal (arm64 + x86_64) app, validates the bundle, optionally
+# Developer-ID signs + notarizes (only when the secrets below are configured),
+# packages VolumeBoost-<tag>-macos-universal.zip + SHA256SUMS.txt, and
+# publishes a GitHub Release. Without signing secrets the release is
+# explicitly labelled ad-hoc signed (not notarized) in the release body,
+# which the website reads. See "Releases" in README.md for the secret list.
 
 on:
   push:
@@ -12,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to create/use (e.g. v1.1.0)"
+        description: "Release tag to create/use (e.g. v1.0.0)"
         required: true
 
 permissions:
@@ -35,26 +37,95 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
+      - name: Check signing configuration
+        id: signcfg
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+        run: |
+          if [ -n "$CERT_P12" ]; then echo "have_cert=true" >> "$GITHUB_OUTPUT"; else echo "have_cert=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$CERT_P12" ] && [ -n "$NOTARY_ID" ]; then echo "have_notary=true" >> "$GITHUB_OUTPUT"; else echo "have_notary=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Import Developer ID certificate (if configured)
+        if: steps.signcfg.outputs.have_cert == 'true'
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          security create-keychain -p actions "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p actions "$KEYCHAIN"
+          echo "$CERT_P12" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KEYCHAIN" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k actions "$KEYCHAIN"
+          security list-keychains -s "$KEYCHAIN"
+          IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -oE '"[^"]+"' | head -1 | tr -d '"')
+          [ -n "$IDENTITY" ] || { echo "No codesigning identity found in imported certificate"; exit 1; }
+          echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
       - name: Build universal app
         env:
           UNIVERSAL: "1"
           VERSION: ${{ steps.ver.outputs.version }}
+        run: ./build.sh
+
+      - name: Validate bundle
         run: |
-          ./build.sh
+          chmod +x scripts/validate-release.sh
+          ./scripts/validate-release.sh VolumeBoost.app
           file VolumeBoost.app/Contents/MacOS/VolumeBoost
 
-      - name: Package zip + checksum
+      - name: Notarize and staple (if configured)
+        if: steps.signcfg.outputs.have_notary == 'true'
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          ditto -c -k --keepParent VolumeBoost.app "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip"
-          shasum -a 256 "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip" > "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip.sha256"
-          cat "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip.sha256"
+          ditto -c -k --keepParent VolumeBoost.app "$RUNNER_TEMP/submit.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/submit.zip" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple VolumeBoost.app
+          spctl -a -vv VolumeBoost.app
+          ./scripts/validate-release.sh VolumeBoost.app
+
+      - name: Package zip + checksums
+        run: |
+          ZIP="VolumeBoost-${{ steps.ver.outputs.tag }}-macos-universal.zip"
+          ditto -c -k --keepParent VolumeBoost.app "$ZIP"
+          shasum -a 256 "$ZIP" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Compose release body
+        id: body
+        run: |
+          if [ "${{ steps.signcfg.outputs.have_notary }}" = "true" ]; then
+            STATUS="Developer-ID signed and notarized by Apple."
+          elif [ "${{ steps.signcfg.outputs.have_cert }}" = "true" ]; then
+            STATUS="Developer-ID signed, not notarized."
+          else
+            STATUS="Ad-hoc signed (not notarized). On first launch, macOS may warn: open System Settings > Privacy & Security and choose Open Anyway. VolumeBoost never asks you to disable macOS security protections."
+          fi
+          {
+            echo "body<<RELEASE_EOF"
+            echo "VolumeBoost ${{ steps.ver.outputs.tag }} — universal build for Apple silicon and Intel, macOS 14.2 or later."
+            echo ""
+            echo "**Signing:** $STATUS"
+            echo ""
+            echo "**Install:** unzip, move VolumeBoost.app to /Applications, launch, and allow system-audio recording when macOS asks (System Settings > Privacy & Security > Screen & System Audio Recording)."
+            echo ""
+            echo "Verify the download with: \`shasum -a 256 -c SHA256SUMS.txt\`"
+            echo "RELEASE_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: VolumeBoost ${{ steps.ver.outputs.tag }}
+          body: ${{ steps.body.outputs.body }}
           generate_release_notes: true
           files: |
-            VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip
-            VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip.sha256
+            VolumeBoost-${{ steps.ver.outputs.tag }}-macos-universal.zip
+            SHA256SUMS.txt

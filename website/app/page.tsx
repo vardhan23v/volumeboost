@@ -144,9 +144,16 @@ export default async function Home() {
               ))}
             </ol>
             <p className="mt-10 max-w-3xl rounded-xl bg-white p-5 text-[15px] leading-relaxed text-sub ring-1 ring-line dark:bg-black dark:ring-white/15">
-              <strong className="text-ink dark:text-white">About signing:</strong> VolumeBoost releases are currently ad-hoc signed and not yet
-              notarized by Apple, so Gatekeeper may warn on first launch. Open System Settings › Privacy &amp; Security and
-              choose <em>Open Anyway</em> if prompted — VolumeBoost never asks you to disable macOS security protections.
+              <strong className="text-ink dark:text-white">About signing:</strong>{" "}
+              {release?.notarized ? (
+                <>The latest release is Developer-ID signed and notarized by Apple, so Gatekeeper opens it normally.</>
+              ) : (
+                <>
+                  The latest release is ad-hoc signed and not yet notarized by Apple, so Gatekeeper may warn on first
+                  launch. Open System Settings › Privacy &amp; Security and choose <em>Open Anyway</em> if prompted —
+                  VolumeBoost never asks you to disable macOS security protections.
+                </>
+              )}
             </p>
           </div>
         </section>
@@ -158,7 +165,8 @@ export default async function Home() {
           {release?.asset ? (
             <>
               <p className="mt-4 text-lg text-sub">
-                Version {release.tag} · {release.asset.sizeMb} MB · macOS 14.2 or later · Apple silicon &amp; Intel (universal)
+                Version {release.tag} · {release.asset.sizeMb} MB · Released{" "}
+                {new Date(release.publishedAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })} · macOS 14.2 or later · Apple silicon &amp; Intel (universal)
               </p>
               <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
                 <a href={release.asset.url} className="rounded-full bg-accent px-6 py-3 text-[15px] font-medium text-white hover:brightness-110">

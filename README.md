@@ -49,22 +49,40 @@ Push a version tag to build and publish a release automatically:
 git tag v1.1.0 && git push origin v1.1.0
 ```
 
-`.github/workflows/release.yml` builds a universal (Apple silicon + Intel) app on a macOS runner, zips it, generates a SHA-256 checksum file, and attaches both to a GitHub Release. The app is **ad-hoc signed only** (`codesign --sign -`) and is **not** Developer-ID signed or notarized, so Gatekeeper may warn on first launch (System Settings → Privacy & Security → Open Anyway).
+`.github/workflows/release.yml` builds a universal (Apple silicon + Intel) app on a macOS runner, validates the bundle with `scripts/validate-release.sh` (architectures, bundle id, version, minimum macOS, `codesign --verify`), packages `VolumeBoost-<tag>-macos-universal.zip` plus `SHA256SUMS.txt`, and publishes a GitHub Release. Verify a download with `shasum -a 256 -c SHA256SUMS.txt`. See [CHANGELOG.md](CHANGELOG.md).
 
-### Signing and notarization (future step — not yet done)
+### Signing and notarization (optional, secret-gated)
 
-Requires a paid Apple Developer Program membership ($99/yr). Nothing below has been performed or verified for VolumeBoost yet:
+The release workflow supports real Apple signing/notarization **only** when these GitHub Actions secrets are configured (never commit certificates or passwords):
 
-1. In Xcode (or the Apple Developer portal), create a **Developer ID Application** certificate; export it (.p12) and import it into the CI runner keychain (store the .p12 + password as GitHub Actions secrets — never in the repo).
-2. Sign with the hardened runtime (required for notarization) and timestamp:
-   `codesign --force --options runtime --timestamp --sign "Developer ID Application: …" VolumeBoost.app`
-   (build.sh currently signs ad-hoc without `--options runtime`; update it when real signing lands.)
-3. Zip for submission: `ditto -c -k --keepParent VolumeBoost.app VolumeBoost.zip`
-4. Submit: `xcrun notarytool submit VolumeBoost.zip --apple-id … --team-id … --password … --wait` (use an app-specific password or an App Store Connect API key stored as CI secrets).
-5. If accepted, staple: `xcrun stapler staple VolumeBoost.app`, then re-zip, re-sign checksums, and verify with `spctl -a -vv VolumeBoost.app` and `codesign -dv`.
-6. Only then may the site/README claim the app is signed/notarized. Never instruct users to disable Gatekeeper.
+| Secret | Purpose |
+|---|---|
+| `DEVELOPER_ID_CERT_P12` | Base64-encoded Developer ID Application certificate (.p12 export) |
+| `DEVELOPER_ID_CERT_PASSWORD` | Password for that .p12 |
+| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | Apple ID + app-specific password + Team ID for `notarytool` |
 
-Until then, keep the honest "ad-hoc signed, not notarized" wording on the website.
+With only the certificate secrets set, builds are Developer-ID signed (hardened runtime + timestamp, via `SIGN_IDENTITY` in build.sh) but not notarized. With all secrets set, the workflow additionally notarizes, staples, and verifies with `spctl`. The release body states the actual signing status, and the website reads that marker — **do not claim notarization unless a release body says so**. Requires a paid Apple Developer Program membership ($99/yr).
+
+**Current status: v1.0.0 was released ad-hoc signed, not notarized** (no secrets configured), so Gatekeeper may warn on first launch (System Settings → Privacy & Security → Open Anyway). Never instruct users to disable Gatekeeper.
+
+## Manual QA checklist (hardware-dependent — not automated)
+
+Automated gates cover compilation and bundle validation only. Audio behaviour needs ears; run through this on each macOS version/device class you support:
+
+1. Fresh install → launch → allow system-audio recording → play music/video at 100%, 200%, 400%: boosted, no clicks when dragging the slider.
+2. Toggle boost off (window switch and menu-bar item): sound returns to normal level immediately; quit (⌘Q): same.
+3. Switch output built-in speakers → wired headphones → USB device → Bluetooth: boost follows within a second, no silence hangover, no duplicate/echoed audio.
+4. Disconnect the active device mid-playback (pull USB, turn off Bluetooth): app reports an error or recovers on the new default device; sound is never left muted after quit.
+5. Loud, dynamic content at 400% on laptop speakers: limiter keeps peaks clean; expect rattling at extreme gain on small speakers (use 200–250%).
+6. Relaunch: saved boost % and on/off state restored. Close window: menu-bar icon remains; ⌘Q quits.
+7. Leave running 30+ minutes with mixed apps: no crackle/dropouts (watch CPU in Activity Monitor — should be near-idle when idle).
+
+## Known limitations
+
+- Requires macOS 14.2+ (process-tap APIs); older macOS cannot be supported.
+- Captures **all** system audio (by design); some apps/devices enforce their own volume limits (notably some Bluetooth devices), capping audible boost.
+- Not notarized (see Releases) — first launch needs Gatekeeper's "Open Anyway".
+- No per-app volume control; one global boost for the whole Mac.
 
 Your boost percentage **and on/off state** are remembered between launches.
 

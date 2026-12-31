@@ -32,10 +32,16 @@ cat > $APP/Contents/Info.plist <<PL
 <key>CFBundleName</key><string>VolumeBoost</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
+<key>CFBundleVersion</key><string>$VERSION</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>14.2</string>
 <key>NSAudioCaptureUsageDescription</key><string>VolumeBoost needs to hear your Mac's sound so it can make it louder.</string>
 </dict></plist>
 PL
-codesign --force --sign - $APP
+if [[ -n "$SIGN_IDENTITY" ]]; then
+  # Developer ID signing with hardened runtime (required for notarization).
+  codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" $APP
+else
+  codesign --force --sign - $APP
+fi
 echo "Built $PWD/$APP"
