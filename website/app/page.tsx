@@ -3,6 +3,8 @@ import { getLatestRelease, REPO, RELEASES_URL, LATEST_URL } from "@/lib/release"
 import ThemeToggle from "@/components/ThemeToggle";
 import BoostPreview from "@/components/BoostPreview";
 
+export const revalidate = 300;
+
 const Eyebrow = ({ children }: { children: string }) => (
   <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sub">{children}</p>
 );
