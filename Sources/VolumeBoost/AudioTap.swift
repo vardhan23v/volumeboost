@@ -9,6 +9,7 @@ import Foundation
 final class Booster {
     var gain: Float = 1.0          // 1.0 = 100%
     private(set) var running = false
+    private var smoothedGain: Float = 1.0   // ramped toward `gain` per sample; written only on the IO queue
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
@@ -68,6 +69,7 @@ final class Booster {
     // MARK: start / stop
     func start() {
         guard !running else { return }
+        smoothedGain = gain
         installDeviceListener()
         let outDev = Booster.defaultOutputDevice()
         guard let outUID = Booster.stringProp(outDev, kAudioDevicePropertyDeviceUID) else { return fail("No output device found") }
@@ -124,20 +126,7 @@ final class Booster {
         }
     }
 
-    // MARK: DSP
-    private struct Chan { let ptr: UnsafeMutablePointer<Float>; let stride: Int; let frames: Int }
-    private func channels(_ list: UnsafeMutableAudioBufferListPointer) -> [Chan] {
-        var out: [Chan] = []
-        for b in list {
-            guard let d = b.mData else { continue }
-            let n = max(Int(b.mNumberChannels), 1)
-            let frames = Int(b.mDataByteSize) / (4 * n)
-            let p = d.assumingMemoryBound(to: Float.self)
-            for c in 0..<n { out.append(Chan(ptr: p + c, stride: n, frames: frames)) }
-        }
-        return out
-    }
-
+    // MARK: DSP (runs on the real-time IO queue: no allocation here)
     @inline(__always) private func limit(_ x: Float) -> Float {
         let t: Float = 0.89            // about -1 dBFS: above this, round off smoothly instead of clipping
         let a = abs(x)
@@ -146,15 +135,41 @@ final class Booster {
         return x < 0 ? -y : y
     }
 
+    /// Flat channel `idx` of a buffer list, or nil. Walks buffers; lists are tiny (usually one stereo buffer).
+    private func channel(_ list: UnsafeMutableAudioBufferListPointer, _ idx: Int)
+        -> (ptr: UnsafeMutablePointer<Float>, stride: Int, frames: Int)? {
+        var skip = idx
+        for b in list {
+            guard let d = b.mData else { continue }
+            let n = max(Int(b.mNumberChannels), 1)
+            if skip < n { return (d.assumingMemoryBound(to: Float.self) + skip, n, Int(b.mDataByteSize) / (4 * n)) }
+            skip -= n
+        }
+        return nil
+    }
+
     private func process(_ input: UnsafeMutableAudioBufferListPointer, _ output: UnsafeMutableAudioBufferListPointer) {
-        let ins = channels(input), outs = channels(output)
-        let g = gain
-        for (i, o) in outs.enumerated() {
-            if ins.isEmpty { for f in 0..<o.frames { o.ptr[f * o.stride] = 0 }; continue }
-            let src = ins[min(i, ins.count - 1)]
-            let n = min(o.frames, src.frames)
-            for f in 0..<n { o.ptr[f * o.stride] = limit(src.ptr[f * src.stride] * g) }
-            if n < o.frames { for f in n..<o.frames { o.ptr[f * o.stride] = 0 } }
+        let target = gain
+        let inTotal = input.reduce(0) { $0 + max(Int($1.mNumberChannels), 1) }
+        var outChan = 0
+        for ob in output {
+            guard let od = ob.mData else { continue }
+            let on = max(Int(ob.mNumberChannels), 1)
+            let oFrames = Int(ob.mDataByteSize) / (4 * on)
+            let op = od.assumingMemoryBound(to: Float.self)
+            for c in 0..<on {
+                defer { outChan += 1 }
+                guard inTotal > 0, let src = channel(input, min(outChan, inTotal - 1)) else {
+                    for f in 0..<oFrames { op[c + f * on] = 0 }
+                    continue
+                }
+                let n = min(oFrames, src.frames)
+                for f in 0..<n {
+                    smoothedGain += (target - smoothedGain) * 0.002   // ~25 ms ramp: no zipper noise/clicks on slider moves
+                    op[c + f * on] = limit(src.ptr[f * src.stride] * smoothedGain)
+                }
+                for f in n..<oFrames { op[c + f * on] = 0 }
+            }
         }
     }
 }

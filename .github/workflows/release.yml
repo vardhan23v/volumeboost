@@ -1,0 +1,60 @@
+name: Release
+
+# Tag a version to publish:  git tag v1.1.0 && git push origin v1.1.0
+# Builds a universal (Apple silicon + Intel) app, zips it, adds a SHA-256
+# checksum file, and attaches both to a GitHub Release.
+# The app is ad-hoc signed only (build.sh: codesign --sign -). It is NOT
+# Developer-ID signed or notarized; see RELEASING in README.md.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create/use (e.g. v1.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            tag="${{ inputs.tag }}"
+          else
+            tag="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build universal app
+        env:
+          UNIVERSAL: "1"
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          ./build.sh
+          file VolumeBoost.app/Contents/MacOS/VolumeBoost
+
+      - name: Package zip + checksum
+        run: |
+          ditto -c -k --keepParent VolumeBoost.app "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip"
+          shasum -a 256 "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip" > "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip.sha256"
+          cat "VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip.sha256"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: VolumeBoost ${{ steps.ver.outputs.tag }}
+          generate_release_notes: true
+          files: |
+            VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip
+            VolumeBoost-${{ steps.ver.outputs.tag }}-macos.zip.sha256

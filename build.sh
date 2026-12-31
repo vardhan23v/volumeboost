@@ -1,10 +1,19 @@
 #!/bin/zsh
 set -e
 cd "$(dirname "$0")"
-swift build -c release
+VERSION="${VERSION:-1.0}"
 APP=VolumeBoost.app
 rm -rf $APP && mkdir -p $APP/Contents/MacOS
-cp .build/release/VolumeBoost $APP/Contents/MacOS/
+if [[ "$UNIVERSAL" == "1" ]]; then
+  TMPBIN=$(mktemp -d)
+  swift build -c release --arch arm64 && cp "$(swift build -c release --arch arm64 --show-bin-path)/VolumeBoost" $TMPBIN/arm64
+  swift build -c release --arch x86_64 && cp "$(swift build -c release --arch x86_64 --show-bin-path)/VolumeBoost" $TMPBIN/x86_64
+  lipo -create $TMPBIN/arm64 $TMPBIN/x86_64 -output $APP/Contents/MacOS/VolumeBoost
+  rm -rf $TMPBIN
+else
+  swift build -c release
+  cp .build/release/VolumeBoost $APP/Contents/MacOS/
+fi
 mkdir -p $APP/Contents/Resources
 TMP=$(mktemp -d); swift scripts/make-icon.swift $TMP/icon.png
 mkdir $TMP/AppIcon.iconset
@@ -22,7 +31,7 @@ cat > $APP/Contents/Info.plist <<PL
 <key>CFBundleIdentifier</key><string>local.volumeboost</string>
 <key>CFBundleName</key><string>VolumeBoost</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleShortVersionString</key><string>$VERSION</string>
 <key>CFBundleIconFile</key><string>AppIcon</string>
 <key>LSMinimumSystemVersion</key><string>14.2</string>
 <key>NSAudioCaptureUsageDescription</key><string>VolumeBoost needs to hear your Mac's sound so it can make it louder.</string>

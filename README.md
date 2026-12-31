@@ -37,10 +37,30 @@ The first time it runs, macOS asks for permission to record system audio. Click 
 ## How it works
 1. A Core Audio **process tap** (`CATapDescription`, a global tap that excludes this app) captures all system audio and mutes the original sound.
 2. A private **aggregate device** combines that tap with your current output device.
-3. An IO callback multiplies each sample by the gain, then applies a `tanh` soft-knee limiter above about −1 dBFS.
+3. An IO callback multiplies each sample by the gain (ramped smoothly over ~25 ms so slider moves don't click), then applies a `tanh` soft-knee limiter above about −1 dBFS. The callback allocates no memory.
 4. When you switch output devices, for example by plugging in headphones, the app rebuilds the chain for the new device.
 
 The code is in `Sources/VolumeBoost/`: `AudioTap.swift` handles the audio and `main.swift` builds the window and menu-bar UI.
+
+## Releases
+Push a version tag to build and publish a release automatically:
+
+```bash
+git tag v1.1.0 && git push origin v1.1.0
+```
+
+`.github/workflows/release.yml` builds a universal (Apple silicon + Intel) app on a macOS runner, zips it, generates a SHA-256 checksum file, and attaches both to a GitHub Release. The app is **ad-hoc signed only** (`codesign --sign -`) and is **not** Developer-ID signed or notarized, so Gatekeeper may warn on first launch (System Settings → Privacy & Security → Open Anyway). To ship signed/notarized builds later, add a Developer ID certificate + `notarytool`/`stapler` steps to the workflow — do not claim notarization until that is verified.
+
+Your boost percentage **and on/off state** are remembered between launches.
+
+## Website
+The product site lives in [`website/`](website/) (Next.js + TypeScript + Tailwind, Vercel-ready). See [`website/README.md`](website/README.md) to run or deploy it. Its download section reads the latest GitHub Release at runtime and links to the real asset when one exists.
+
+## Uninstall
+Quit VolumeBoost (⌘Q or the menu-bar icon), delete `VolumeBoost.app` from `/Applications`, and optionally run `defaults delete local.volumeboost` to remove saved settings.
+
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md). Licensing background and options are summarized in [LICENSING.md](LICENSING.md) (the license itself is unchanged).
 
 ## License
 Copyright © 2026 Vallur Sree Vardhan. Released under the [GNU General Public License v3.0](LICENSE) or later.

@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let saved = UserDefaults.standard.double(forKey: "gainPercent")
         setGain(saved >= 100 ? saved : 200)
-        booster.start()
+        if UserDefaults.standard.object(forKey: "boostEnabled") as? Bool ?? true { booster.start() }
         refresh()
         refreshSound()
         showWindow()
@@ -68,6 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         soundLabel.frame = NSRect(x: 16, y: 76, width: 210, height: 18)
         soundSlider.frame = NSRect(x: 14, y: 54, width: 212, height: 22)
         soundSlider.target = self; soundSlider.action = #selector(soundSliderMoved(_:)); soundSlider.isContinuous = true
+        soundSlider.setAccessibilityLabel("System sound volume")
+        menuSlider.setAccessibilityLabel("Volume boost")  // action set just below
         menuLabel.frame = NSRect(x: 16, y: 30, width: 210, height: 18)
         menuSlider.frame = NSRect(x: 14, y: 6, width: 212, height: 22)
         menuSlider.target = self; menuSlider.action = #selector(sliderMoved(_:)); menuSlider.isContinuous = true
@@ -102,6 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         winSlider.numberOfTickMarks = 7
         winSlider.target = self; winSlider.action = #selector(sliderMoved(_:)); winSlider.isContinuous = true
+        winSlider.setAccessibilityLabel("Volume boost, percent")
+        onSwitch.setAccessibilityLabel("Boost on or off")
         let lo = NSTextField(labelWithString: "100%"), hi = NSTextField(labelWithString: "400%")
         for l in [lo, hi] { l.font = .systemFont(ofSize: 11); l.textColor = .secondaryLabelColor }
         let sliderRow = NSStackView(views: [lo, winSlider, hi]); sliderRow.spacing = 8
@@ -142,7 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuWillOpen(_ menu: NSMenu) { refreshSound() }
 
     func setGain(_ raw: Double) {
-        let pct = (raw / 10).rounded() * 10
+        let pct = min(max((raw / 10).rounded() * 10, 100), 400)
         booster.gain = Float(pct / 100)
         UserDefaults.standard.set(pct, forKey: "gainPercent")
         menuSlider.doubleValue = pct; winSlider.doubleValue = pct
@@ -150,7 +154,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         bigLabel.stringValue = "Boost: \(Int(pct))%"
     }
     @objc func sliderMoved(_ s: NSSlider) { setGain(s.doubleValue) }
-    @objc func toggleBoost() { booster.running ? booster.stop() : booster.start(); refresh() }
+    @objc func toggleBoost() {
+        booster.running ? booster.stop() : booster.start()
+        UserDefaults.standard.set(booster.running, forKey: "boostEnabled")
+        refresh()
+    }
     @objc func switchFlipped() {
         if (onSwitch.state == .on) != booster.running { toggleBoost() }
     }
