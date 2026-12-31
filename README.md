@@ -49,7 +49,22 @@ Push a version tag to build and publish a release automatically:
 git tag v1.1.0 && git push origin v1.1.0
 ```
 
-`.github/workflows/release.yml` builds a universal (Apple silicon + Intel) app on a macOS runner, zips it, generates a SHA-256 checksum file, and attaches both to a GitHub Release. The app is **ad-hoc signed only** (`codesign --sign -`) and is **not** Developer-ID signed or notarized, so Gatekeeper may warn on first launch (System Settings → Privacy & Security → Open Anyway). To ship signed/notarized builds later, add a Developer ID certificate + `notarytool`/`stapler` steps to the workflow — do not claim notarization until that is verified.
+`.github/workflows/release.yml` builds a universal (Apple silicon + Intel) app on a macOS runner, zips it, generates a SHA-256 checksum file, and attaches both to a GitHub Release. The app is **ad-hoc signed only** (`codesign --sign -`) and is **not** Developer-ID signed or notarized, so Gatekeeper may warn on first launch (System Settings → Privacy & Security → Open Anyway).
+
+### Signing and notarization (future step — not yet done)
+
+Requires a paid Apple Developer Program membership ($99/yr). Nothing below has been performed or verified for VolumeBoost yet:
+
+1. In Xcode (or the Apple Developer portal), create a **Developer ID Application** certificate; export it (.p12) and import it into the CI runner keychain (store the .p12 + password as GitHub Actions secrets — never in the repo).
+2. Sign with the hardened runtime (required for notarization) and timestamp:
+   `codesign --force --options runtime --timestamp --sign "Developer ID Application: …" VolumeBoost.app`
+   (build.sh currently signs ad-hoc without `--options runtime`; update it when real signing lands.)
+3. Zip for submission: `ditto -c -k --keepParent VolumeBoost.app VolumeBoost.zip`
+4. Submit: `xcrun notarytool submit VolumeBoost.zip --apple-id … --team-id … --password … --wait` (use an app-specific password or an App Store Connect API key stored as CI secrets).
+5. If accepted, staple: `xcrun stapler staple VolumeBoost.app`, then re-zip, re-sign checksums, and verify with `spctl -a -vv VolumeBoost.app` and `codesign -dv`.
+6. Only then may the site/README claim the app is signed/notarized. Never instruct users to disable Gatekeeper.
+
+Until then, keep the honest "ad-hoc signed, not notarized" wording on the website.
 
 Your boost percentage **and on/off state** are remembered between launches.
 
