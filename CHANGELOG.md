@@ -3,6 +3,23 @@
 All notable changes to VolumeBoost are recorded here. Version numbers follow
 the git tag (`vX.Y.Z`) that produced each GitHub Release.
 
+## Unreleased (v1.0.1 in progress)
+
+- DSP extracted into testable `VolumeBoostCore` with unit tests (limiter
+  bounds/symmetry, NaN/∞ sanitization, gain ramp convergence, 400% behaviour);
+  `swift test` now gates CI and releases.
+- Limiter/processor sanitize non-finite samples to silence instead of
+  propagating NaN/∞ to the output device.
+- Audio chain rebuilds after system wake.
+- Installer checks minimum macOS 14.2 before downloading/building.
+- CI workflow (tests + universal build + bundle validation) on push/PR.
+- Release workflow accepts `APPLE_CERTIFICATE_*` secret names as well as
+  the original `DEVELOPER_ID_*` names.
+- Fix: input buffers with nil data no longer skew channel mapping.
+
+Not yet released: no v1.0.1 tag exists until this branch is reviewed and
+merged. v1.0.0 remains the current stable release.
+
 ## 1.0.0
 
 First stable release.

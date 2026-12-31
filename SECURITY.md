@@ -1,5 +1,10 @@
 # Security policy
 
+## Supported versions
+
+Only the latest release on `main` is supported with security fixes
+(currently the v1.0.x line, macOS 14.2+). Older versions: upgrade.
+
 ## Reporting a vulnerability
 
 Please report suspected security issues privately via GitHub's

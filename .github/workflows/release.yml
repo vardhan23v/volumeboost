@@ -37,10 +37,11 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
+      # Accept both the current DEVELOPER_ID_* names and the APPLE_* convention.
       - name: Check signing configuration
         id: signcfg
         env:
-          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_P12: ${{ secrets.APPLE_CERTIFICATE_P12 || secrets.DEVELOPER_ID_CERT_P12 }}
           NOTARY_ID: ${{ secrets.APPLE_ID }}
         run: |
           if [ -n "$CERT_P12" ]; then echo "have_cert=true" >> "$GITHUB_OUTPUT"; else echo "have_cert=false" >> "$GITHUB_OUTPUT"; fi
@@ -49,8 +50,8 @@ jobs:
       - name: Import Developer ID certificate (if configured)
         if: steps.signcfg.outputs.have_cert == 'true'
         env:
-          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12 }}
-          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+          CERT_P12: ${{ secrets.APPLE_CERTIFICATE_P12 || secrets.DEVELOPER_ID_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD || secrets.DEVELOPER_ID_CERT_PASSWORD }}
         run: |
           KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
           security create-keychain -p actions "$KEYCHAIN"
@@ -63,6 +64,9 @@ jobs:
           IDENTITY=$(security find-identity -v -p codesigning "$KEYCHAIN" | grep -oE '"[^"]+"' | head -1 | tr -d '"')
           [ -n "$IDENTITY" ] || { echo "No codesigning identity found in imported certificate"; exit 1; }
           echo "SIGN_IDENTITY=$IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Run DSP unit tests (release gate)
+        run: swift test
 
       - name: Build universal app
         env:
