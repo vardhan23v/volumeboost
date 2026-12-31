@@ -44,6 +44,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ n: Notification) { booster.stop() }
+    func applicationDidWake(_ n: Notification) {
+        // Core Audio devices/taps can be left in a bad state across sleep;
+        // rebuild the chain if boost was on.
+        guard booster.running else { return }
+        booster.stop(); booster.start()
+    }
 
     // MARK: UI construction
     func buildMainMenu() {

@@ -4,12 +4,13 @@
 import CoreAudio
 import AudioToolbox
 import Foundation
+import VolumeBoostCore
 
 /// Captures all system audio with a muted process tap, boosts it, and plays it on the real speakers.
 final class Booster {
     var gain: Float = 1.0          // 1.0 = 100%
     private(set) var running = false
-    private var smoothedGain: Float = 1.0   // ramped toward `gain` per sample; written only on the IO queue
+    private var dsp = VolumeBoostDSP.Processor(gain: 1.0)   // touched only on the IO queue
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
@@ -69,7 +70,7 @@ final class Booster {
     // MARK: start / stop
     func start() {
         guard !running else { return }
-        smoothedGain = gain
+        dsp.reset(gain: gain)
         installDeviceListener()
         let outDev = Booster.defaultOutputDevice()
         guard let outUID = Booster.stringProp(outDev, kAudioDevicePropertyDeviceUID) else { return fail("No output device found") }
@@ -126,14 +127,8 @@ final class Booster {
         }
     }
 
-    // MARK: DSP (runs on the real-time IO queue: no allocation here)
-    @inline(__always) private func limit(_ x: Float) -> Float {
-        let t: Float = 0.89            // about -1 dBFS: above this, round off smoothly instead of clipping
-        let a = abs(x)
-        if a <= t { return x }
-        let y = t + (1 - t) * tanh((a - t) / (1 - t))
-        return x < 0 ? -y : y
-    }
+    // MARK: DSP (runs on the real-time IO queue: no allocation here;
+    // ramp + tanh soft-knee limiter live in VolumeBoostDSP.Processor)
 
     /// Flat channel `idx` of a buffer list, or nil. Walks buffers; lists are tiny (usually one stereo buffer).
     private func channel(_ list: UnsafeMutableAudioBufferListPointer, _ idx: Int)
@@ -149,7 +144,7 @@ final class Booster {
     }
 
     private func process(_ input: UnsafeMutableAudioBufferListPointer, _ output: UnsafeMutableAudioBufferListPointer) {
-        let target = gain
+        dsp.target = gain   // single read of the UI-thread gain per callback
         let inTotal = input.reduce(0) { $0 + ($1.mData == nil ? 0 : max(Int($1.mNumberChannels), 1)) }
         var outChan = 0
         for ob in output {
@@ -165,8 +160,7 @@ final class Booster {
                 }
                 let n = min(oFrames, src.frames)
                 for f in 0..<n {
-                    smoothedGain += (target - smoothedGain) * 0.002   // ~25 ms ramp: no zipper noise/clicks on slider moves
-                    op[c + f * on] = limit(src.ptr[f * src.stride] * smoothedGain)
+                    op[c + f * on] = dsp.process(src.ptr[f * src.stride])
                 }
                 for f in n..<oFrames { op[c + f * on] = 0 }
             }
