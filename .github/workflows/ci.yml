@@ -1,0 +1,35 @@
+name: CI
+
+# Runs on every push/PR to main: unit tests, universal build, bundle validation.
+# Core Audio tap/device integration cannot run headless in CI (needs a real
+# output device + the Screen & System Audio Recording permission), so those
+# paths are covered by the manual checklist in docs/manual-qa.md instead.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run DSP unit tests
+        run: swift test
+
+      - name: Build universal app
+        env:
+          UNIVERSAL: "1"
+          VERSION: "ci"
+        run: ./build.sh
+
+      - name: Validate bundle
+        run: |
+          chmod +x scripts/validate-release.sh
+          ./scripts/validate-release.sh VolumeBoost.app

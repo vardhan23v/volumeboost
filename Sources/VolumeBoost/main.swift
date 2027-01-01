@@ -25,6 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let status = NSTextField(labelWithString: "")
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(appDidWake), name: NSWorkspace.didWakeNotification, object: nil)
         buildMainMenu()
         buildStatusItem()
         buildWindow()
@@ -44,6 +45,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ n: Notification) { booster.stop() }
+    @objc func appDidWake() {
+        // Core Audio devices/taps can be left in a bad state across sleep;
+        // rebuild the chain if boost was on. (Wake arrives via NSWorkspace,
+        // not NSApplicationDelegate.)
+        guard booster.running else { return }
+        booster.stop(); booster.start()
+    }
 
     // MARK: UI construction
     func buildMainMenu() {

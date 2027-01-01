@@ -25,6 +25,12 @@ That downloads the source, builds `VolumeBoost.app`, and puts it in `/Applicatio
 open VolumeBoost.app
 ```
 
+Run the DSP unit tests (limiter, gain ramp, non-finite handling) with:
+
+```bash
+swift test
+```
+
 The first time it runs, macOS asks for permission to record system audio. Click **Allow**. If you missed the prompt, open System Settings → Privacy & Security → Screen & System Audio Recording and turn on VolumeBoost.
 
 ## Using it
@@ -67,15 +73,7 @@ With only the certificate secrets set, builds are Developer-ID signed (hardened 
 
 ## Manual QA checklist (hardware-dependent — not automated)
 
-Automated gates cover compilation and bundle validation only. Audio behaviour needs ears; run through this on each macOS version/device class you support:
-
-1. Fresh install → launch → allow system-audio recording → play music/video at 100%, 200%, 400%: boosted, no clicks when dragging the slider.
-2. Toggle boost off (window switch and menu-bar item): sound returns to normal level immediately; quit (⌘Q): same.
-3. Switch output built-in speakers → wired headphones → USB device → Bluetooth: boost follows within a second, no silence hangover, no duplicate/echoed audio.
-4. Disconnect the active device mid-playback (pull USB, turn off Bluetooth): app reports an error or recovers on the new default device; sound is never left muted after quit.
-5. Loud, dynamic content at 400% on laptop speakers: limiter keeps peaks clean; expect rattling at extreme gain on small speakers (use 200–250%).
-6. Relaunch: saved boost % and on/off state restored. Close window: menu-bar icon remains; ⌘Q quits.
-7. Leave running 30+ minutes with mixed apps: no crackle/dropouts (watch CPU in Activity Monitor — should be near-idle when idle).
+Automated tests (`swift test` — DSP limiter/ramp/gain, in CI and in the release workflow) cover the math and packaging; they cannot cover real audio devices (CI has no audio hardware or recording permission). Use the 11-step hardware checklist in [docs/manual-qa.md](docs/manual-qa.md) — built-in speakers, wired/Bluetooth/USB devices, switching, disconnect/reconnect, sleep/wake, max gain, long-duration runs, quit/restart, and normal-audio restoration — and record results there per device/macOS version.
 
 ## Known limitations
 

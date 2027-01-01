@@ -6,6 +6,14 @@ if [[ "$(uname)" != "Darwin" ]]; then
   exit 1
 fi
 
+MIN_VER="14.2"
+OS_VER=$(sw_vers -productVersion)
+if [[ "$(printf '%s\n%s\n' "$MIN_VER" "$OS_VER" | sort -V | head -1)" != "$MIN_VER" ]]; then
+  echo "VolumeBoost requires macOS $MIN_VER or later (you have $OS_VER)."
+  exit 1
+fi
+echo "Installing VolumeBoost on macOS $OS_VER ($(uname -m))..."
+
 if ! command -v swift >/dev/null 2>&1; then
   echo "Swift is required. Install the Command Line Tools with: xcode-select --install"
   exit 1
